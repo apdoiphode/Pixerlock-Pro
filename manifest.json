@@ -1,0 +1,27 @@
+{
+  "id": "/pixellock-pro-v2",
+  "name": "PixelLock Pro — Offline Steganography Vault",
+  "short_name": "PixelLock",
+  "description": "100% Offline AES-256 Encrypted Image Steganography Vault for hiding secret text and files inside PNG images.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#06b6d4",
+  "orientation": "portrait",
+  "categories": ["utilities", "security"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PixelLock Pro v2 — Offline Text & File Steganography</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#06b6d4">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-512.png">
+<style>
+  :root {
+    --bg: #0b1120;
+    --card: #111827;
+    --card-border: #1e293b;
+    --accent: #06b6d4;
+    --accent-hover: #22d3ee;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --danger: #ef4444;
+    --success: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    background: radial-gradient(circle at top right, #0f172a, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 28px 16px;
+  }
+  .container { width: 100%; max-width: 760px; }
+  header { text-align: center; margin-bottom: 24px; }
+  header h1 {
+    font-size: 1.9rem;
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg, #38bdf8, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header p { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+  .badge {
+    display: inline-block; margin-top: 8px; padding: 3px 10px;
+    border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+    background: rgba(6, 182, 212, 0.12); color: var(--accent);
+    border: 1px solid rgba(6, 182, 212, 0.3);
+  }
+  .tabs, .mode-switch {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin-bottom: 18px;
+  }
+  .mode-switch { margin-bottom: 14px; }
+  .tab-btn, .mode-btn {
+    padding: 11px; border: 1px solid var(--card-border); border-radius: 10px;
+    background: var(--card); color: var(--muted); font-size: 0.92rem;
+    font-weight: 600; cursor: pointer; transition: 0.2s;
+  }
+  .mode-btn { padding: 9px; font-size: 0.86rem; background: #0f172a; }
+  .tab-btn.active, .mode-btn.active {
+    background: rgba(6, 182, 212, 0.14); color: var(--accent-hover);
+    border-color: var(--accent);
+  }
+  .panel {
+    display: none; background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 14px; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+  }
+  .panel.active { display: block; }
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .field { margin-bottom: 16px; }
+  input[type="file"], input[type="password"], textarea {
+    width: 100%; background: #0f172a; color: var(--text);
+    border: 1px solid #334155; border-radius: 8px; padding: 10px 12px;
+    font-size: 0.95rem; outline: none; transition: border 0.2s;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 115px; resize: vertical; line-height: 1.5; }
+  .preview-box {
+    display: none; margin-top: 10px; padding: 10px; background: #0f172a;
+    border-radius: 8px; border: 1px dashed #334155; text-align: center;
+  }
+  .preview-box img { max-height: 150px; max-width: 100%; border-radius: 6px; }
+  .capacity-bar {
+    margin-top: 8px; font-size: 0.8rem; color: var(--muted);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  }
+  .progress-track {
+    width: 100%; height: 6px; background: #1e293b; border-radius: 4px;
+    margin-top: 5px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s; }
+  .file-meta {
+    margin-top: 8px; font-size: 0.82rem; color: #38bdf8;
+    background: rgba(56, 189, 248, 0.08); padding: 8px 10px;
+    border-radius: 6px; display: none;
+  }
+  .btn-primary {
+    width: 100%; padding: 13px; border: none; border-radius: 10px;
+    background: linear-gradient(90deg, #0284c7, #06b6d4); color: #04131c;
+    font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-secondary {
+    margin-top: 10px; padding: 9px 16px; border: 1px solid var(--accent);
+    background: rgba(6, 182, 212, 0.1); color: var(--accent-hover);
+    border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+  }
+  .status {
+    margin-top: 14px; padding: 11px 14px; border-radius: 8px;
+    font-size: 0.88rem; display: none; line-height: 1.4;
+  }
+  .status.ok { display: block; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .status.err { display: block; background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+  .output-box { display: none; margin-top: 16px; }
+  .file-result-card {
+    background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+    padding: 16px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .file-result-info h3 { font-size: 1rem; color: var(--text); word-break: break-all; }
+  .file-result-info p { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+  canvas { display: none; }
+  footer { text-align: center; margin-top: 20px; font-size: 0.78rem; color: #64748b; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>PixelLock Pro v2</h1>
+    <p>AES-256 Offline Steganography — मजकूर आणि फाईल्स फोटोत लपवा</p>
+    <span class="badge">100% Offline • Text + PDF/TXT/ZIP • Lossless PNG</span>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('lock')">🔒 Lock (डेटा लपवा)</button>
+    <button class="tab-btn" onclick="switchTab('unlock')">🔓 Unlock (डेटा काढा)</button>
+  </div>
+
+  <!-- LOCK PANEL -->
+  <div id="panel-lock" class="panel active">
+    <div class="field">
+      <label>१. कव्हर फोटो निवडा (जास्त रिझोल्युशन = जास्त फाईल क्षमता)</label>
+      <input type="file" id="lock-img" accept="image/*">
+      <div id="lock-preview" class="preview-box">
+        <img id="lock-thumb" alt="Preview">
+        <div class="capacity-bar">
+          <span id="cap-info">क्षमता: 0 KB</span>
+          <span id="used-info">वापरलेला डेटा: 0 KB</span>
+        </div>
+        <div class="progress-track"><div id="cap-fill" class="progress-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>२. काय लपवायचे आहे ते निवडा</label>
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active" id="btn-mode-text" onclick="switchMode('text')">📝 गुप्त मजकूर (Text)</button>
+        <button type="button" class="mode-btn" id="btn-mode-file" onclick="switchMode('file')">📎 फाईल (PDF / TXT / ZIP)</button>
+      </div>
+
+      <div id="input-text-wrap">
+        <textarea id="secret-text" placeholder="येथे तुमचा गुप्त संदेश, पासवर्ड्स किंवा नोट्स लिहा..."></textarea>
+      </div>
+
+      <div id="input-file-wrap" style="display:none;">
+        <input type="file" id="secret-file">
+        <div id="secret-file-meta" class="file-meta"></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>३. सुरक्षित पासवर्ड (AES-256 Key)</label>
+      <input type="password" id="lock-pass" placeholder="मजबूत पासवर्ड टाका">
+    </div>
+
+    <button class="btn-primary" onclick="encodeAndDownload()">एन्क्रिप्ट करा आणि PNG डाउनलोड करा</button>
+    <div id="lock-status" class="status"></div>
+  </div>
+
+  <!-- UNLOCK PANEL -->
+  <div id="panel-unlock" class="panel">
+    <div class="field">
+      <label>१. PixelLock PNG फोटो अपलोड करा</label>
+      <input type="file" id="unlock-img" accept="image/png">
+    </div>
+
+    <div class="field">
+      <label>२. पासवर्ड टाका</label>
+      <input type="password" id="unlock-pass" placeholder="डेटा उघडण्यासाठी पासवर्ड टाका">
+    </div>
+
+    <button class="btn-primary" onclick="decodeImage()">डिक्रिप्ट करा आणि डेटा पहा</button>
+    <div id="unlock-status" class="status"></div>
+
+    <!-- Text Result -->
+    <div id="output-text-box" class="output-box">
+      <label>बाहेर काढलेला गुप्त मजकूर:</label>
+      <textarea id="revealed-text" readonly></textarea>
+      <button class="btn-secondary" onclick="copyRevealed()">मजकूर कॉपी करा</button>
+    </div>
+
+    <!-- File Result -->
+    <div id="output-file-box" class="output-box">
+      <label>बाहेर काढलेली गुप्त फाईल:</label>
+      <div class="file-result-card">
+        <div class="file-result-info">
+          <h3 id="res-file-name">document.pdf</h3>
+          <p id="res-file-meta">Size: 0 KB</p>
+        </div>
+        <button class="btn-secondary" style="margin-top:0;" onclick="downloadRevealedFile()">⬇️ मूळ फाईल डाउनलोड करा</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>टीप: हा फोटो पाठवताना नेहमी 'Document' म्हणूनच पाठवा. मोठ्या फाईलसाठी (उदा. 500 KB+) उच्च रिझोल्युशनचा (4K/HD) फोटो वापरा.</footer>
+</div>
+
+<canvas id="work-canvas"></canvas>
+
+<script>
+const MAGIC_V1 = [0x50, 0x58, 0x4C, 0x31]; // "PXL1" (Text only)
+const MAGIC_V2 = [0x50, 0x58, 0x4C, 0x32]; // "PXL2" (Text + File with original name)
+const HEADER_SIZE = 4 + 16 + 12 + 4;       // Magic(4) + Salt(16) + IV(12) + CipherLen(4)
+
+let loadedLockImage = null;
+let maxCapacityBytes = 0;
+let currentMode = 'text';
+let selectedSecretFile = null;
+let extractedFileData = null; // { name, mime, bytes }
+
+function formatBytes(b) {
+  if (b < 1024) return b + ' Bytes';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+  return (b / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (tab === 'lock' && i === 0) || (tab === 'unlock' && i === 1));
+  });
+  document.getElementById('panel-lock').classList.toggle('active', tab === 'lock');
+  document.getElementById('panel-unlock').classList.toggle('active', tab === 'unlock');
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('btn-mode-text').classList.toggle('active', mode === 'text');
+  document.getElementById('btn-mode-file').classList.toggle('active', mode === 'file');
+  document.getElementById('input-text-wrap').style.display = mode === 'text' ? 'block' : 'none';
+  document.getElementById('input-file-wrap').style.display = mode === 'file' ? 'block' : 'none';
+  updateCapacityUI();
+}
+
+function showStatus(id, msg, isErr = false) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'status ' + (isErr ? 'err' : 'ok');
+}
+
+// Cover Image Selection
+document.getElementById('lock-img').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      loadedLockImage = img;
+      maxCapacityBytes = Math.floor((img.width * img.height * 3) / 8) - HEADER_SIZE - 64;
+      document.getElementById('lock-thumb').src = ev.target.result;
+      document.getElementById('lock-preview').style.display = 'block';
+      updateCapacityUI();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// Secret File Selection
+document.getElementById('secret-file').addEventListener('change', (e) => {
+  selectedSecretFile = e.target.files[0] || null;
+  const meta = document.getElementById('secret-file-meta');
+  if (selectedSecretFile) {
+    meta.textContent = `निवडलेली फाईल: ${selectedSecretFile.name} (${formatBytes(selectedSecretFile.size)})`;
+    meta.style.display = 'block';
+  } else {
+    meta.style.display = 'none';
+  }
+  updateCapacityUI();
+});
+
+document.getElementById('secret-text').addEventListener('input', updateCapacityUI);
+
+function updateCapacityUI() {
+  if (!loadedLockImage) return;
+  let usedBytes = 0;
+  if (currentMode === 'text') {
+    usedBytes = new TextEncoder().encode(document.getElementById('secret-text').value).length;
+  } else if (selectedSecretFile) {
+    usedBytes = selectedSecretFile.size + selectedSecretFile.name.length + 32;
+  }
+
+  document.getElementById('cap-info').textContent = `कमाल क्षमता: ${formatBytes(Math.max(0, maxCapacityBytes))} (${loadedLockImage.width}×${loadedLockImage.height})`;
+  document.getElementById('used-info').textContent = `वापरलेला डेटा: ${formatBytes(usedBytes)}`;
+
+  const pct = maxCapacityBytes > 0 ? Math.min(100, (usedBytes / maxCapacityBytes) * 100) : 100;
+  const fill = document.getElementById('cap-fill');
+  fill.style.width = pct + '%';
+  fill.style.background = usedBytes > maxCapacityBytes ? 'var(--danger)' : 'var(--accent)';
+}
+
+// Crypto Helpers (PBKDF2 + AES-256-GCM)
+async function deriveKey(password, salt) {
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error('ब्राउझरने Web Crypto API ब्लॉक केले आहे. कृपया ही फाईल localhost किंवा HTTPS वर उघडा.');
+  }
+  const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+// Pack Plaintext (Type 0 = Text, Type 1 = File)
+function buildPlaintextPacket(type, dataBytes, fileName = '', mimeType = '') {
+  if (type === 0) {
+    const out = new Uint8Array(1 + dataBytes.length);
+    out[0] = 0;
+    out.set(dataBytes, 1);
+    return out;
+  } else {
+    const enc = new TextEncoder();
+    const nameBytes = enc.encode(fileName);
+    const mimeBytes = enc.encode(mimeType || 'application/octet-stream');
+    const out = new Uint8Array(1 + 2 + nameBytes.length + 2 + mimeBytes.length + dataBytes.length);
+    const view = new DataView(out.buffer);
+    let offset = 0;
+    out[offset++] = 1;
+    view.setUint16(offset, nameBytes.length, false); offset += 2;
+    out.set(nameBytes, offset); offset += nameBytes.length;
+    view.setUint16(offset, mimeBytes.length, false); offset += 2;
+    out.set(mimeBytes, offset); offset += mimeBytes.length;
+    out.set(dataBytes, offset);
+    return out;
+  }
+}
+
+function parsePlaintextPacket(bytes) {
+  const type = bytes[0];
+  if (type === 0) {
+    return { type: 'text', text: new TextDecoder().decode(bytes.slice(1)) };
+  } else if (type === 1) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const dec = new TextDecoder();
+    let offset = 1;
+    const nameLen = view.getUint16(offset, false); offset += 2;
+    const name = dec.decode(bytes.slice(offset, offset + nameLen)); offset += nameLen;
+    const mimeLen = view.getUint16(offset, false); offset += 2;
+    const mime = dec.decode(bytes.slice(offset, offset + mimeLen)); offset += mimeLen;
+    const fileBytes = bytes.slice(offset);
+    return { type: 'file', name, mime, bytes: fileBytes };
+  }
+  throw new Error('अज्ञात डेटा फॉरमॅट.');
+}
+
+async function encryptPacket(plainBytes, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(password, salt);
+  const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plainBytes);
+  const cipherBytes = new Uint8Array(cipherBuf);
+
+  const packet = new Uint8Array(HEADER_SIZE + cipherBytes.length);
+  packet.set(MAGIC_V2, 0);
+  packet.set(salt, 4);
+  packet.set(iv, 20);
+  new DataView(packet.buffer).setUint32(32, cipherBytes.length, false);
+  packet.set(cipherBytes, HEADER_SIZE);
+  return packet;
+}
+
+async function decryptPacket(packet, password, isV1) {
+  const salt = packet.slice(4, 20);
+  const iv = packet.slice(20, 32);
+  const cipherBytes = packet.slice(HEADER_SIZE);
+  const key = await deriveKey(password, salt);
+  const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipherBytes);
+  const plainBytes = new Uint8Array(plainBuf);
+  if (isV1) return { type: 'text', text: new TextDecoder().decode(plainBytes) };
+  return parsePlaintextPacket(plainBytes);
+}
+
+// LSB Embedding & Extraction
+function embedBytesInImageData(imageData, bytes) {
+  const data = imageData.data;
+  const totalBits = bytes.length * 8;
+  const maxBits = (data.length / 4) * 3;
+  if (totalBits > maxBits) {
+    throw new Error(`डेटा फोटोच्या क्षमतेपेक्षा मोठा आहे! (गरज: ${formatBytes(bytes.length)}, उपलब्ध: ${formatBytes(Math.floor(maxBits/8))}). कृपया मोठा फोटो निवडा.`);
+  }
+  for (let p = 3; p < data.length; p += 4) data[p] = 255;
+
+  let bitIdx = 0;
+  for (let i = 0; i < data.length && bitIdx < totalBits; i += 4) {
+    for (let c = 0; c < 3 && bitIdx < totalBits; c++) {
+      const bytePos = bitIdx >> 3;
+      const bitPos = 7 - (bitIdx & 7);
+      const bit = (bytes[bytePos] >> bitPos) & 1;
+      data[i + c] = (data[i + c] & 0xFE) | bit;
+      bitIdx++;
+    }
+  }
+}
+
+function extractBytesFromImageData(imageData, startByte, byteCount) {
+  const data = imageData.data;
+  const out = new Uint8Array(byteCount);
+  let bitIdx = startByte * 8;
+  for (let b = 0; b < byteCount; b++) {
+    let val = 0;
+    for (let k = 0; k < 8; k++) {
+      const pixelIdx = Math.floor(bitIdx / 3);
+      const channel = bitIdx % 3;
+      const bit = data[pixelIdx * 4 + channel] & 1;
+      val = (val << 1) | bit;
+      bitIdx++;
+    }
+    out[b] = val;
+  }
+  return out;
+}
+
+// Encode Action
+async function encodeAndDownload() {
+  try {
+    if (!loadedLockImage) return showStatus('lock-status', 'कृपया आधी कव्हर फोटो निवडा.', true);
+    const pass = document.getElementById('lock-pass').value;
+    if (!pass) return showStatus('lock-status', 'कृपया पासवर्ड टाका.', true);
+
+    let plainPacket;
+    if (currentMode === 'text') {
+      const text = document.getElementById('secret-text').value;
+      if (!text) return showStatus('lock-status', 'कृपया लपवायचा मजकूर लिहा.', true);
+      plainPacket = buildPlaintextPacket(0, new TextEncoder().encode(text));
+    } else {
+      if (!selectedSecretFile) return showStatus('lock-status', 'कृपया लपवायची फाईल निवडा.', true);
+      const buf = await selectedSecretFile.arrayBuffer();
+      plainPacket = buildPlaintextPacket(1, new Uint8Array(buf), selectedSecretFile.name, selectedSecretFile.type);
+    }
+
+    const finalPacket = await encryptPacket(plainPacket, pass);
+    const canvas = document.getElementById('work-canvas');
+    canvas.width = loadedLockImage.width;
+    canvas.height = loadedLockImage.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(loadedLockImage, 0, 0);
+
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    embedBytesInImageData(imgData, finalPacket);
+    ctx.putImageData(imgData, 0, 0);
+
+    canvas.toBlob((blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PixelLock_${Date.now()}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      const label = currentMode === 'file' ? `फाईल (${selectedSecretFile.name})` : 'मजकूर';
+      showStatus('lock-status', `यशस्वी! तुमची ${label} (${formatBytes(finalPacket.length)}) AES-256 ने एन्क्रिप्ट करून PNG मध्ये लपवली आहे.`);
+    }, 'image/png');
+  } catch (err) {
+    showStatus('lock-status', 'त्रुटी: ' + err.message, true);
+  }
+}
+
+// Decode Action
+async function decodeImage() {
+  try {
+    const file = document.getElementById('unlock-img').files[0];
+    const pass = document.getElementById('unlock-pass').value;
+    document.getElementById('output-text-box').style.display = 'none';
+    document.getElementById('output-file-box').style.display = 'none';
+    extractedFileData = null;
+
+    if (!file) return showStatus('unlock-status', 'कृपया PixelLock PNG फोटो निवडा.', true);
+    if (!pass) return showStatus('unlock-status', 'कृपया पासवर्ड टाका.', true);
+
+    const img = await new Promise((res, rej) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    const canvas = document.getElementById('work-canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+    const header = extractBytesFromImageData(imgData, 0, HEADER_SIZE);
+    const isV1 = MAGIC_V1.every((v, i) => header[i] === v);
+    const isV2 = MAGIC_V2.every((v, i) => header[i] === v);
+    if (!isV1 && !isV2) {
+      return showStatus('unlock-status', 'या फोटोमध्ये कोणताही PixelLock डेटा आढळला नाही.', true);
+    }
+
+    const cipherLen = new DataView(header.buffer).getUint32(32, false);
+    const maxBytes = Math.floor((imgData.data.length / 4) * 3 / 8);
+    if (HEADER_SIZE + cipherLen > maxBytes) {
+      return showStatus('unlock-status', 'फोटोमधील डेटा खराब झाला आहे.', true);
+    }
+
+    const fullPacket = extractBytesFromImageData(imgData, 0, HEADER_SIZE + cipherLen);
+    const result = await decryptPacket(fullPacket, pass, isV1);
+
+    if (result.type === 'text') {
+      document.getElementById('revealed-text').value = result.text;
+      document.getElementById('output-text-box').style.display = 'block';
+      showStatus('unlock-status', 'गुप्त मजकूर यशस्वीरित्या डिक्रिप्ट झाला आहे!');
+    } else {
+      extractedFileData = result;
+      document.getElementById('res-file-name').textContent = result.name;
+      document.getElementById('res-file-meta').textContent = `आकार: ${formatBytes(result.bytes.length)} • प्रकार: ${result.mime}`;
+      document.getElementById('output-file-box').style.display = 'block';
+      showStatus('unlock-status', 'गुप्त फाईल यशस्वीरित्या डिक्रिप्ट झाली आहे! खालील बटणावरून डाउनलोड करा.');
+    }
+  } catch (err) {
+    showStatus('unlock-status', 'पासवर्ड चुकीचा आहे किंवा फोटो कॉम्प्रेस झाल्यामुळे डेटा खराब झाला आहे.', true);
+  }
+}
+
+function copyRevealed() {
+  const el = document.getElementById('revealed-text');
+  el.select();
+  navigator.clipboard.writeText(el.value);
+  showStatus('unlock-status', 'मजकूर क्लिपबोर्डवर कॉपी केला आहे!');
+}
+
+function downloadRevealedFile() {
+  if (!extractedFileData) return;
+  const blob = new Blob([extractedFileData.bytes], { type: extractedFileData.mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = extractedFileData.name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Register PWA Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(console.error);
+  });
+}
+</script>
+</body>
+</html>
